@@ -33,6 +33,14 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
+# MACOS_QUEUE: hosted macOS arm64 runners are capacity-constrained. On the
+# weekly scheduled run the macOS jobs were repeatedly never ACQUIRED by a runner
+# ("The job was not acquired by Runner of type hosted even after multiple
+# attempts") and were cancelled after ~15 min, turning the run red on a commit
+# whose push run was green — no test failed, nothing was compiled. The schedule
+# exists to catch a broken SDK pin (the Linux `pinned-sdk` job), so on schedule
+# the macOS lanes are advisory; on push and pull_request they still gate.
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -112,6 +120,9 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # See MACOS_QUEUE at the top: macOS lanes are advisory on the weekly schedule.
+    continue-on-error: ${{ github.event_name == 'schedule' && startsWith(matrix.os, 'macos') }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -147,6 +158,8 @@ jobs:
   no-metal:
     name: macos / metal disabled
     runs-on: macos-15
+    continue-on-error: ${{ github.event_name == 'schedule' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRAGCPP_WITH_METAL=OFF
@@ -224,6 +237,8 @@ jobs:
   warnings:
     name: macos / -Werror
     runs-on: macos-15
+    continue-on-error: ${{ github.event_name == 'schedule' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRAGCPP_WERROR=ON
