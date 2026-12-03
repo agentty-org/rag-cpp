@@ -8,16 +8,8 @@
 //   build/examples/ragcpp_graphrag
 
 #include <cstdio>
-#include <cstdlib>
 #include <rag/rag.hpp>
-
-// An example must not swallow a failure: report it and stop.
-void must(const auto& result, const char* what) {
-    if (!result) {
-        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
-        std::exit(1);
-    }
-}
+#include "must.hpp"
 
 int main() {
     rag::Engine engine;
