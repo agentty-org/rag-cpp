@@ -41,9 +41,9 @@ int main() {
             auto emb = rag::plugin::make_embedder(nlohmann::json{{"type", "hash"}, {"dim", 384}});
             c.set_embedder(std::move(*emb));
             for (std::size_t i = 0; i < docs; ++i)
-                c.add_document("d" + std::to_string(i),
-                               "retrieval document " + std::to_string(i) +
-                               " about vectors graphs indexes ranking and search");
+                (void)c.add_document("d" + std::to_string(i),
+                                     "retrieval document " + std::to_string(i) +
+                                     " about vectors graphs indexes ranking and search");
             (void)c.build();
 
             std::vector<std::string> qs;

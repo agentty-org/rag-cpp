@@ -15,6 +15,15 @@
 
 #include <cstdio>
 #include <string>
+#include <cstdlib>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 namespace {
 void print_names(const rag::plugin::Registries& regs) {
@@ -71,10 +80,10 @@ int main(int argc, char** argv) {
     }
     std::printf("\nWired embedder from config (onnx || retry(local_ngram)).\n");
 
-    engine.add("d1", "The Eiffel Tower is a landmark in Paris.");
-    engine.add("d2", "Photosynthesis converts light into chemical energy in leaves.");
-    engine.add("d3", "HNSW is a graph index for approximate nearest neighbours.");
-    engine.build();
+    must(engine.add("d1", "The Eiffel Tower is a landmark in Paris."), "add");
+    must(engine.add("d2", "Photosynthesis converts light into chemical energy in leaves."), "add");
+    must(engine.add("d3", "HNSW is a graph index for approximate nearest neighbours."), "add");
+    must(engine.build(), "build");
 
     // Character n-grams give sub-word recall: "landmarks near Paris" matches d1
     // even though the exact phrase never appears.

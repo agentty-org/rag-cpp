@@ -26,8 +26,7 @@
 // chunks. That isolates chunking, which is the claim.
 //
 // Usage:
-//   ragcpp_code_retrieval_bench <corpus-dir> <manifest.json> \
-//       --model=model.onnx --tokenizer=tokenizer.json [--limit=N]
+//   ragcpp_code_retrieval_bench <corpus-dir> <manifest.json> --model=model.onnx --tokenizer=tokenizer.json [--limit=N]
 //
 // Requires -DRAGCPP_WITH_ONNX=ON (otherwise there is no embedder and nothing to
 // measure).

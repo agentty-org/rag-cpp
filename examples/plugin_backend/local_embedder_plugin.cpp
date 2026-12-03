@@ -14,8 +14,7 @@
 // of the host and no host knowledge that this type exists.
 //
 // Build (standalone, MUST match the host toolchain and rag headers/ABI):
-//   g++-15 -std=c++23 -fPIC -shared -I<rag>/include \
-//       local_embedder_plugin.cpp -o liblocal_ngram.so
+//   g++-15 -std=c++23 -fPIC -shared -I<rag>/include local_embedder_plugin.cpp -o liblocal_ngram.so
 // Or via this repo's CMake (target: local_ngram_plugin).
 
 #include <rag/plugin/plugin.hpp>

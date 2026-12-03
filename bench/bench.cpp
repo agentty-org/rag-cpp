@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
 
     auto t0 = Clock::now();
     for (std::size_t i = 0; i < n; ++i)
-        engine.add("doc" + std::to_string(i), synth_doc(rng, 60));
+        (void)engine.add("doc" + std::to_string(i), synth_doc(rng, 60));
     auto t1 = Clock::now();
     auto b = engine.build();
     auto t2 = Clock::now();

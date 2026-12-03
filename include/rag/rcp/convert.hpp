@@ -242,7 +242,7 @@ compile_filter(const Json& raw, const Json& advertised_fields) {
             catch (...) { return false; }
         };
         auto cmp = [&](auto pred) -> bool {
-            double a, b;
+            double a;
             if (num(mv, a) && val.is_number()) return pred(a, val.get<double>());
             return pred(std::string_view(mv), std::string_view(as_str(val)));
         };

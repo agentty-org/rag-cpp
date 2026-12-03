@@ -8,7 +8,16 @@
 //   build/examples/ragcpp_graphrag
 
 #include <cstdio>
+#include <cstdlib>
 #include <rag/rag.hpp>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main() {
     rag::Engine engine;
@@ -16,22 +25,22 @@ int main() {
     // A small corpus where documents LINK to one another (markdown) and cluster
     // by topic. No embedder → similarity edges fall back to lexical Jaccard and
     // retrieval degrades gracefully to BM25. Attach an embedder for dense edges.
-    engine.add("intro.md",
+    must(engine.add("intro.md",
         "Retrieval-augmented generation grounds a language model on external "
-        "documents. See [dense](dense.md) and [graph](graph.md) for the engine internals.");
-    engine.add("dense.md",
+        "documents. See [dense](dense.md) and [graph](graph.md) for the engine internals."), "add");
+    must(engine.add("dense.md",
         "The dense retriever embeds passages and ranks them by cosine similarity "
-        "over an HNSW index. It pairs with [lexical](lexical.md) BM25 scoring.");
-    engine.add("lexical.md",
+        "over an HNSW index. It pairs with [lexical](lexical.md) BM25 scoring."), "add");
+    must(engine.add("lexical.md",
         "BM25 is the Okapi lexical ranker: term frequency saturation plus inverse "
-        "document frequency. It fuses with dense results via reciprocal rank fusion.");
-    engine.add("graph.md",
+        "document frequency. It fuses with dense results via reciprocal rank fusion."), "add");
+    must(engine.add("graph.md",
         "GraphRAG builds a document graph — link edges and similarity edges — then "
-        "detects communities and summarizes each cluster for corpus-level questions.");
-    engine.add("cooking.md",
+        "detects communities and summarizes each cluster for corpus-level questions."), "add");
+    must(engine.add("cooking.md",
         "Risotto: toast arborio rice, then ladle warm stock gradually while stirring "
-        "until creamy. Finish with butter and parmesan off the heat.");
-    engine.build();
+        "until creamy. Finish with butter and parmesan off the heat."), "add");
+    must(engine.build(), "build");
 
     // ── Document graph ─────────────────────────────────────────────────────────
     auto g = engine.graph();

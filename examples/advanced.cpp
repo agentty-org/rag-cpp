@@ -8,7 +8,16 @@
 //   build/examples/ragcpp_advanced
 
 #include <cstdio>
+#include <cstdlib>
 #include <rag/rag.hpp>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main() {
     rag::Engine engine;
@@ -28,8 +37,8 @@ int main() {
         "Risotto: toast arborio rice, then add warm stock gradually while "
         "stirring until creamy; finish with butter and parmesan.",
     };
-    for (int i = 0; i < 7; ++i) engine.add("d" + std::to_string(i), docs[i]);
-    engine.build();
+    for (int i = 0; i < 7; ++i) must(engine.add("d" + std::to_string(i), docs[i]), "add");
+    must(engine.build(), "build");
 
     const char* Q = "how does approximate nearest neighbour vector search work";
     std::printf("Query: %s\n\n", Q);
