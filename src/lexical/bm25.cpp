@@ -114,6 +114,18 @@ float Bm25Index::idf(std::size_t n_t) const {
                                              (static_cast<double>(n_t) + 0.5)));
 }
 
+float Bm25Index::ceiling(const std::vector<std::string>& q_terms) const {
+    std::vector<std::string> uniq = q_terms;
+    std::sort(uniq.begin(), uniq.end());
+    uniq.erase(std::unique(uniq.begin(), uniq.end()), uniq.end());
+    double sum = 0.0;
+    for (const auto& term : uniq) {
+        auto pit = postings_.find(term);
+        sum += idf(pit == postings_.end() ? 0 : pit->second.size());
+    }
+    return static_cast<float>(sum * (params_.k1 + 1.0f));
+}
+
 std::vector<Bm25Index::TermScore>
 Bm25Index::explain_doc(const std::vector<std::string>& q_terms,
                        std::uint32_t doc_id) const {
