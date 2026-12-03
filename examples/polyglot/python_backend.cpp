@@ -15,6 +15,15 @@
 
 #include <cstdio>
 #include <string>
+#include <cstdlib>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main(int argc, char** argv) {
     std::string server = argc > 1 ? argv[1] : "examples/polyglot/ragcpp_server.py";
@@ -38,9 +47,9 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    engine.add("a", "The Eiffel Tower is in Paris.");
-    engine.add("b", "Plants perform photosynthesis in their leaves.");
-    engine.build();
+    must(engine.add("a", "The Eiffel Tower is in Paris."), "add");
+    must(engine.add("b", "Plants perform photosynthesis in their leaves."), "add");
+    must(engine.build(), "build");
     if (auto hits = engine.search("landmark in the French capital", 2)) {
         std::printf("[embedder-via-python] top = %s (%zu hits)\n",
                     hits->empty() ? "(none)" : (*hits)[0].uri.c_str(), hits->size());

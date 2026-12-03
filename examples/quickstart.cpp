@@ -1,20 +1,29 @@
 // examples/quickstart.cpp — the smallest useful rag-cpp program.
 
 #include <cstdio>
+#include <cstdlib>
 #include <rag/rag.hpp>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main() {
     rag::Engine engine;
     engine.with_embedder(rag::dense::AnyEmbedder{rag::dense::HashEmbedder{256}});
 
-    engine.add("intro.md",
+    must(engine.add("intro.md",
         "# rag-cpp\n\nrag-cpp is a type-theoretic retrieval engine. It fuses BM25 "
-        "lexical scoring with dense vector search using reciprocal rank fusion.");
-    engine.add("hnsw.md",
+        "lexical scoring with dense vector search using reciprocal rank fusion."), "add");
+    must(engine.add("hnsw.md",
         "# ANN\n\nThe HNSW index gives logarithmic-time nearest-neighbour search "
-        "over embeddings, with binary quantization and Matryoshka truncation.");
-    engine.add("unrelated.md",
-        "# Cooking\n\nTo make a good risotto, toast the rice before adding stock.");
+        "over embeddings, with binary quantization and Matryoshka truncation."), "add");
+    must(engine.add("unrelated.md",
+        "# Cooking\n\nTo make a good risotto, toast the rice before adding stock."), "add");
 
     if (auto b = engine.build(); !b) {
         std::printf("build failed: %s\n", b.error().message.c_str());

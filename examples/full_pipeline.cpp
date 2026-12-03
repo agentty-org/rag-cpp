@@ -5,7 +5,16 @@
 // parent-document stitching, persistence, and reload.
 
 #include <cstdio>
+#include <cstdlib>
 #include <rag/rag.hpp>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main() {
     using namespace rag;
@@ -16,22 +25,22 @@ int main() {
     Engine engine(cfg);
     engine.with_embedder(dense::AnyEmbedder{dense::HashEmbedder{256}});
 
-    engine.add("ann.md",
+    must(engine.add("ann.md",
         "# Approximate Nearest Neighbours\n\nHNSW builds a layered proximity graph "
         "for logarithmic-time vector search. Binary quantization speeds the walk.",
-        {{"section","index"}});
-    engine.add("bm25.md",
+        {{"section","index"}}), "add");
+    must(engine.add("bm25.md",
         "# Lexical Retrieval\n\nBM25 scores documents by term frequency and inverse "
         "document frequency, catching exact keyword matches embeddings miss.",
-        {{"section","lexical"}});
-    engine.add("fusion.md",
+        {{"section","lexical"}}), "add");
+    must(engine.add("fusion.md",
         "# Fusion\n\nReciprocal rank fusion combines lexical and dense rankings "
         "without score normalization, the most robust hybrid retrieval method.",
-        {{"section","fusion"}});
-    engine.add("risotto.md",
+        {{"section","fusion"}}), "add");
+    must(engine.add("risotto.md",
         "# Risotto\n\nToast arborio rice, then add warm stock one ladle at a time.",
-        {{"section","cooking"}});
-    engine.build();
+        {{"section","cooking"}}), "add");
+    must(engine.build(), "build");
 
     // A local cross-encoder stand-in: reward passages sharing query terms.
     rerank::ScoreFnReranker ce([](std::string_view q, std::string_view p) {

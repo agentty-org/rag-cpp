@@ -20,4 +20,11 @@ if(TARGET ragcpp::rcp)
     add_executable(ragcpp_rcp_tests test_rcp.cpp)
     target_link_libraries(ragcpp_rcp_tests PRIVATE ragcpp::rcp)
     add_test(NAME ragcpp_rcp_tests COMMAND ragcpp_rcp_tests)
+    # Same fixture idiom as ragcpp_tests: setup discards Results, the
+    # assertions check what is retrieved afterwards.
+    if(MSVC)
+        target_compile_options(ragcpp_rcp_tests PRIVATE /wd4834)
+    else()
+        target_compile_options(ragcpp_rcp_tests PRIVATE -Wno-unused-result)
+    endif()
 endif()

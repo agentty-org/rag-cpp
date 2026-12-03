@@ -8,6 +8,15 @@
 
 #include <cstdio>
 #include <string>
+#include <cstdlib>
+
+// An example must not swallow a failure: report it and stop.
+void must(const auto& result, const char* what) {
+    if (!result) {
+        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
+        std::exit(1);
+    }
+}
 
 int main(int argc, char** argv) {
     // Path to the compiled plugin (defaults to the CMake output location).
@@ -45,9 +54,9 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    engine.add("d1", "The Eiffel Tower is in Paris.");
-    engine.add("d2", "Photosynthesis happens in plant leaves.");
-    engine.build();
+    must(engine.add("d1", "The Eiffel Tower is in Paris."), "add");
+    must(engine.add("d2", "Photosynthesis happens in plant leaves."), "add");
+    must(engine.build(), "build");
 
     auto hits = engine.search("landmark in Paris", 2);
     if (hits) {

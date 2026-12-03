@@ -6,8 +6,7 @@
 // no recompile of the host application.
 //
 // Build (standalone, matching the host toolchain):
-//   g++-15 -std=c++23 -fPIC -shared -I<rag>/include \
-//       my_embedder_plugin.cpp -o libreverse_hash.so
+//   g++-15 -std=c++23 -fPIC -shared -I<rag>/include my_embedder_plugin.cpp -o libreverse_hash.so
 // Or via this repo's CMake (see CMakeLists.txt here).
 
 #include <rag/plugin/plugin.hpp>
