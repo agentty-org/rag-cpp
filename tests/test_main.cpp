@@ -3095,6 +3095,24 @@ TEST(extractive_context_reads_the_title_from_front_matter) {
     const std::string untitled = "---\nnav_order: 3\n---\n\n# Lighthouse\n\nThe lamp is lit at dusk.\n";
     CHECK(rag::text::extractive_context(untitled, "The lamp is lit at dusk.")
               .starts_with("Lighthouse"));
+
+    const auto title_of = [](const std::string& d) {
+        return rag::text::extractive_context(d, "An unrelated later line.");
+    };
+    // Quoted, with a colon inside the value.
+    CHECK(title_of("---\ntitle: \"Pilots: Boarding\"\n---\nBody text here.\n")
+              .starts_with("Pilots: Boarding"));
+    // A folded block title takes its first line.
+    CHECK(title_of("---\ntitle: >\n  Long Harbour Title\n---\nBody text here.\n")
+              .starts_with("Long Harbour Title"));
+    // TOML front matter (Hugo).
+    CHECK(title_of("+++\ntitle = \"Tide Notes\"\n+++\nBody text here.\n")
+              .starts_with("Tide Notes"));
+    // A UTF-8 byte-order mark before the fence.
+    CHECK(title_of("\xEF\xBB\xBF---\ntitle: Crane Rules\n---\nBody text here.\n")
+              .starts_with("Crane Rules"));
+    // An unclosed fence is not front matter: the first line is the title.
+    CHECK(title_of("---\nnot closed\nBody text here.\n").starts_with("---"));
 }
 
 // A chunk that already holds the title or the best sentence gets neither
@@ -3110,6 +3128,17 @@ TEST(extractive_context_does_not_repeat_what_the_chunk_holds) {
     const std::string two = "# Tide Table Notes\n\nHigh water is late.\n\nNeap tides raise the basin by 2.9 metres.\n";
     CHECK(rag::text::extractive_context(two, "Neap tides raise the basin by 2.9 metres.")
               .starts_with("Tide Table Notes"));
+
+    // A chunk that only mentions the title mid-sentence still gets it.
+    const std::string usage = "# Usage\n\nRun it once.\n\nSee Usage above for the flags.\n";
+    CHECK(rag::text::extractive_context(usage, "See Usage above for the flags.")
+              .starts_with("Usage"));
+
+    // Setext headings: the title is the text line, the underline is never quoted.
+    const std::string setext = "Harbour Rules\n=============\n\nShips moor at berth 4.\n\nTugs wait at the buoy.\n";
+    const auto sctx = rag::text::extractive_context(setext, "Tugs wait at the buoy.");
+    CHECK(sctx.starts_with("Harbour Rules"));
+    CHECK(sctx.find("===") == std::string::npos);
 }
 
 // ── Cascade ────────────────────────────────────────────────
