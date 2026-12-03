@@ -29,16 +29,9 @@
 #include <rag/sparse/splade.hpp>
 #include <rag/late/colbert.hpp>
 #include <rag/rerank/reranker.hpp>
+#include "must.hpp"
 
 namespace {
-
-// An example must not swallow a failure: report it and stop.
-void must(const auto& result, const char* what) {
-    if (!result) {
-        std::fprintf(stderr, "%s failed: %s\n", what, result.error().message.c_str());
-        std::exit(1);
-    }
-}
 
 // A small, self-contained demo corpus so the server answers real queries out of
 // the box (and the conformance checker has something to retrieve).
