@@ -35,8 +35,10 @@ using Contextualizer =
 void contextualize(std::vector<Chunk>& chunks, std::string_view document,
                    const Contextualizer& ctx = {});
 
-// The deterministic default: document title (first non-empty line) + the
-// document sentence with the highest term overlap with the chunk.
+// The deterministic default: the document's title + the document sentence with
+// the highest term overlap with the chunk. The title is front matter's
+// `title:` when present, else the first non-empty line after any front
+// matter. Neither is repeated when the chunk already contains it.
 [[nodiscard]] std::string
 extractive_context(std::string_view document, std::string_view chunk);
 

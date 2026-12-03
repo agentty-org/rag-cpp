@@ -32,12 +32,68 @@ std::vector<std::string_view> doc_sentences(std::string_view s) {
     return out;
 }
 
-std::string_view first_line(std::string_view s) {
-    auto nl = s.find('\n');
-    auto line = nl == std::string_view::npos ? s : s.substr(0, nl);
-    // strip markdown heading marks
-    while (!line.empty() && (line.front() == '#' || line.front() == ' ')) line.remove_prefix(1);
-    return line;
+// A leading YAML front-matter block ("---" ... "---"): its body and the
+// document after it. Absent: empty body, the whole document as the rest.
+struct FrontMatter {
+    std::string_view yaml;
+    std::string_view rest;
+};
+FrontMatter split_front_matter(std::string_view s) {
+    auto line_end = [&](std::size_t at) {
+        auto nl = s.find('\n', at);
+        return nl == std::string_view::npos ? s.size() : nl;
+    };
+    auto is_fence = [](std::string_view l) {
+        while (!l.empty() && (l.back() == '\r' || l.back() == ' ')) l.remove_suffix(1);
+        return l == "---";
+    };
+    if (!is_fence(s.substr(0, line_end(0)))) return {{}, s};
+    std::size_t at = line_end(0) + 1;
+    while (at < s.size()) {
+        const std::size_t e = line_end(at);
+        if (is_fence(s.substr(at, e - at)))
+            return {s.substr(line_end(0) + 1, at - line_end(0) - 1),
+                    e < s.size() ? s.substr(e + 1) : std::string_view{}};
+        at = e + 1;
+    }
+    return {{}, s};   // unclosed: not front matter
+}
+
+std::string_view trim(std::string_view v) {
+    while (!v.empty() && std::isspace((unsigned char)v.front())) v.remove_prefix(1);
+    while (!v.empty() && std::isspace((unsigned char)v.back()))  v.remove_suffix(1);
+    return v;
+}
+
+// The `title:` value of a front-matter block, unquoted; empty when absent.
+std::string_view yaml_title(std::string_view yaml) {
+    while (!yaml.empty()) {
+        auto nl = yaml.find('\n');
+        auto line = yaml.substr(0, nl);
+        yaml = nl == std::string_view::npos ? std::string_view{} : yaml.substr(nl + 1);
+        if (!line.starts_with("title:")) continue;
+        auto v = trim(line.substr(6));
+        if (v.size() >= 2 && (v.front() == '"' || v.front() == '\'') && v.back() == v.front())
+            v = v.substr(1, v.size() - 2);
+        return v;
+    }
+    return {};
+}
+
+// The document's title: front matter's `title:` when it has one, else the
+// first non-empty line after any front matter, without heading marks.
+std::string_view doc_title(std::string_view document) {
+    const auto fm = split_front_matter(document);
+    if (auto t = yaml_title(fm.yaml); !t.empty()) return t;
+    std::string_view s = fm.rest;
+    while (!s.empty()) {
+        auto nl = s.find('\n');
+        auto line = trim(s.substr(0, nl));
+        s = nl == std::string_view::npos ? std::string_view{} : s.substr(nl + 1);
+        while (!line.empty() && (line.front() == '#' || line.front() == ' ')) line.remove_prefix(1);
+        if (!line.empty()) return line;
+    }
+    return {};
 }
 
 } // namespace
@@ -60,8 +116,9 @@ struct PreparedDoc {
 
 PreparedDoc prepare(const Tokenizer& tok, std::string_view document) {
     PreparedDoc p;
-    p.title     = std::string(first_line(document));
-    p.sentences = doc_sentences(document);
+    p.title     = std::string(doc_title(document));
+    // Front matter is metadata (keys and values), not prose to quote.
+    p.sentences = doc_sentences(split_front_matter(document).rest);
     p.sent_tokens.reserve(p.sentences.size());
     for (auto s : p.sentences) p.sent_tokens.push_back(tok.tokenize(s));
     return p;
@@ -77,11 +134,17 @@ std::string situate(const Tokenizer& tok, const PreparedDoc& p, std::string_view
         // Skip a sentence the chunk already contains: repeating the chunk back
         // to itself situates nothing.
         if (chunk.find(p.sentences[i]) != std::string_view::npos) continue;
+        // Nor the title again, as its heading line ("# Title").
+        auto s = p.sentences[i];
+        while (!s.empty() && (s.front() == '#' || s.front() == ' ')) s.remove_prefix(1);
+        if (!p.title.empty() && s == p.title) continue;
         std::size_t ov = 0;
         for (const auto& t : p.sent_tokens[i]) if (cset.count(t)) ++ov;
         if (ov > best_overlap) { best_overlap = ov; best = p.sentences[i]; }
     }
-    std::string out = p.title;
+    // Same rule for the title: a chunk that holds it (the first chunk, or a
+    // one-line document) gains nothing from it but a repeat.
+    std::string out = chunk.find(p.title) == std::string_view::npos ? p.title : std::string{};
     if (!best.empty()) { if (!out.empty()) out += " — "; out += std::string(best); }
     return out;
 }
