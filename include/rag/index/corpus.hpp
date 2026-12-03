@@ -375,6 +375,19 @@ public:
 
     [[nodiscard]] Explanation explain(std::string_view query, ChunkId id) const;
 
+    // How much lexical evidence the corpus holds for `query`: the best BM25
+    // score of any live chunk divided by the most this query could score
+    // (Bm25Index::ceiling). In [0, 1): near 0 when the corpus barely mentions
+    // the query, rising as one chunk covers its rarer terms. Unlike a fused or
+    // min-max-normalized score, the top hit is not 1 by construction, and the
+    // scale is the same on any corpus, so one threshold can decide whether a
+    // query is worth answering from this corpus at all.
+    struct LexicalSupport {
+        float       support     = 0.0f;   // best score / ceiling
+        std::size_t query_terms = 0;      // distinct analyzed query terms
+    };
+    [[nodiscard]] LexicalSupport lexical_support(std::string_view query) const;
+
     // Distinct-query-term coverage for a candidate set, answered from the
     // inverted index rather than by re-tokenizing each candidate's text.
     // See Bm25Index::term_coverage.

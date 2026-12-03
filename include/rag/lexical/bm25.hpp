@@ -86,6 +86,14 @@ public:
     [[nodiscard]] std::vector<TermScore>
     explain_doc(const std::vector<std::string>& q_terms, std::uint32_t doc_id) const;
 
+    // The most any document could score for `q_terms`: every distinct term at
+    // saturation (tf -> infinity), i.e. sum of idf(n_t) * (k1 + 1). A term no
+    // document contains counts at its full idf, so a query about something the
+    // corpus never mentions has a high ceiling no document approaches. Divided
+    // into a real score it gives a support ratio in [0, 1) whose scale does not
+    // depend on the corpus, unlike the raw score.
+    [[nodiscard]] float ceiling(const std::vector<std::string>& q_terms) const;
+
     // For each doc in `docs`, how many of the DISTINCT terms in `q_terms`
     // occur in it, written to `out` (same order, same size).
     //

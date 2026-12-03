@@ -1218,6 +1218,30 @@ TEST(explain_reconciles_with_the_search_score) {
     }
 }
 
+TEST(lexical_support_is_low_for_queries_the_corpus_does_not_answer) {
+    rag::index::Corpus c;
+    REQUIRE(c.add_document("a", "Pneumonia inflames the air sacs in the lungs.").has_value());
+    REQUIRE(c.add_document("b", "A chest x-ray showed fluid in the lungs from pneumonia.").has_value());
+    REQUIRE(c.add_document("c", "Risotto is made by toasting rice and adding stock.").has_value());
+    REQUIRE(c.add_document("d", "The quay crane lifts forty tonnes in calm wind.").has_value());
+    REQUIRE(c.build().has_value());
+
+    const auto on  = c.lexical_support("pneumonia fluid in the lungs");
+    const auto off = c.lexical_support("capital of france population");
+    const auto one = c.lexical_support("lungs of the french capital");
+    CHECK(on.query_terms >= 3);
+    CHECK(on.support > 0.25f && on.support < 1.0f);   // never 1 by construction
+    CHECK(off.support == 0.0f);                      // no term in the corpus
+    CHECK(one.support > 0.0f && one.support < on.support);  // one matched term of three
+    CHECK(c.lexical_support("").query_terms == 0);
+    CHECK(c.lexical_support("").support == 0.0f);
+
+    // Adding a document that answers the off-corpus query raises its support.
+    REQUIRE(c.add_document("e", "Paris is the capital of France; its population is two million.").has_value());
+    REQUIRE(c.build().has_value());
+    CHECK(c.lexical_support("capital of france population").support > 0.25f);
+}
+
 TEST(explain_handles_unknown_chunk_and_empty_query) {
     rag::index::Corpus c;
     REQUIRE(c.add_document("a", "some indexed text here").has_value());

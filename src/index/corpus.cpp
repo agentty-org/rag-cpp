@@ -360,6 +360,21 @@ std::string Corpus::Explanation::summary() const {
     return s;
 }
 
+Corpus::LexicalSupport Corpus::lexical_support(std::string_view query) const {
+    if (!bm25_.finalized()) bm25_.finalize();
+    LexicalSupport s;
+    auto terms = bm25_.tokenizer().tokenize(query);
+    std::sort(terms.begin(), terms.end());
+    terms.erase(std::unique(terms.begin(), terms.end()), terms.end());
+    s.query_terms = terms.size();
+    if (terms.empty()) return s;
+    const float ceiling = bm25_.ceiling(terms);
+    const auto top = lexical_search_locked(query, 1);   // tombstones excluded
+    if (ceiling > 0.0f && !top.empty())
+        s.support = std::clamp(top.front().score.get() / ceiling, 0.0f, 1.0f);
+    return s;
+}
+
 Corpus::Explanation Corpus::explain(std::string_view query, ChunkId id) const {
     ensure_linked();
     Explanation e;
