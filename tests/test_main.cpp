@@ -3078,6 +3078,40 @@ TEST(contextualize_adds_situating_context) {
     CHECK(chunks[0].context.find("Acme") != std::string::npos);
 }
 
+// Front matter is metadata: its fence is not a title, its `title:` is.
+TEST(extractive_context_reads_the_title_from_front_matter) {
+    const std::string doc =
+        "---\ntitle: Harbour Pilot Manual\ndescription: Boarding rules.\n---\n\n"
+        "# Harbour Pilot Manual\n\nThe pilot boards at the outer buoy.\n\n"
+        "Boarding is refused when the swell exceeds 2.5 metres.\n";
+    const auto ctx = rag::text::extractive_context(
+        doc, "Boarding is refused when the swell exceeds 2.5 metres.");
+    CHECK(ctx.starts_with("Harbour Pilot Manual"));
+    CHECK(ctx.find("# Harbour") == std::string::npos);   // the heading is not quoted back
+    CHECK(ctx.find("---") == std::string::npos);
+    CHECK(ctx.find("description:") == std::string::npos);
+
+    // No `title:` key: the first non-empty line after the front matter.
+    const std::string untitled = "---\nnav_order: 3\n---\n\n# Lighthouse\n\nThe lamp is lit at dusk.\n";
+    CHECK(rag::text::extractive_context(untitled, "The lamp is lit at dusk.")
+              .starts_with("Lighthouse"));
+}
+
+// A chunk that already holds the title or the best sentence gets neither
+// again: the whole of a one-line document, or a document's first chunk.
+TEST(extractive_context_does_not_repeat_what_the_chunk_holds) {
+    const std::string line = "The quay crane lifts at most 40 tonnes in calm wind.";
+    CHECK(rag::text::extractive_context(line, line).empty());
+
+    const std::string doc = "# Tide Table Notes\n\nHigh water at the inner basin is 40 minutes late.\n";
+    CHECK(rag::text::extractive_context(doc, doc).empty());
+
+    // A later chunk still gets the title it lacks.
+    const std::string two = "# Tide Table Notes\n\nHigh water is late.\n\nNeap tides raise the basin by 2.9 metres.\n";
+    CHECK(rag::text::extractive_context(two, "Neap tides raise the basin by 2.9 metres.")
+              .starts_with("Tide Table Notes"));
+}
+
 // ── Cascade ────────────────────────────────────────────────
 
 TEST(cascade_narrows_through_stages) {
